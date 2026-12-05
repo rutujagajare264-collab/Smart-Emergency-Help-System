@@ -1,0 +1,205 @@
+<!DOCTYPE html>  <html lang="en">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  <title>Smart Emergency System - Login</title>  <style>  
+* {  
+  margin: 0;  
+  padding: 0;  
+  box-sizing: border-box;  
+  font-family: Arial, sans-serif;  
+}  
+  
+body {  
+  min-height: 100vh;  
+  display: flex;  
+  justify-content: center;  
+  align-items: center;  
+  padding: 20px;  
+  background: linear-gradient(135deg,#101c40,#243b70);  
+}  
+  
+.container {  
+  width: 100%;  
+  max-width: 400px;  
+  background: white;  
+  padding: 30px 25px;  
+  border-radius: 18px;  
+  text-align: center;  
+  box-shadow: 0 5px 20px rgba(0,0,0,0.3);  
+}  
+  
+h1 {  
+  color: #174ea6;  
+  font-size: 25px;  
+  margin-bottom: 10px;  
+}  
+  
+.subtitle {  
+  color: #666;  
+  margin-bottom: 25px;  
+}  
+  
+h2 {  
+  margin-bottom: 20px;  
+  color: #222;  
+}  
+  
+input {  
+  width: 100%;  
+  padding: 14px;  
+  margin-bottom: 15px;  
+  border: 1px solid #ccc;  
+  border-radius: 8px;  
+  font-size: 16px;  
+}  
+  
+button {  
+  width: 100%;  
+  padding: 14px;  
+  border: none;  
+  border-radius: 8px;  
+  font-size: 16px;  
+  font-weight: bold;  
+  margin-top: 10px;  
+  cursor: pointer;  
+}  
+  
+.login-btn {  
+  background: #174ea6;  
+  color: white;  
+}  
+  
+.register-btn {  
+  background: #159b70;  
+  color: white;  
+}  
+  
+.back-btn {  
+  background: #666;  
+  color: white;  
+}  
+  
+.hidden {  
+  display: none;  
+}  
+  
+p {  
+  color: #555;  
+  margin-top: 18px;  
+}  
+</style>  </head>  <body>  <div class="container">  <h1>🚨 Smart Emergency</h1>  
+<h1>And Help System</h1>  <p class="subtitle">Your Safety Is Our Priority</p>  <div id="loginSection">  <h2>Login</h2>  <input type="email" id="email"  
+placeholder="Enter Email">
+
+<input type="password" id="password"  
+placeholder="Enter Password">
+
+<button class="login-btn" onclick="login()">  
+Login  
+</button>  <p>Don't have an account?</p>  <button class="register-btn" onclick="showRegister()">  
+Create Account  
+</button>  </div>  <div id="registerSection" class="hidden">  <h2>Create Account</h2>  <input type="text" id="name"  
+placeholder="Enter Full Name">
+
+<input type="email" id="newEmail"  
+placeholder="Enter Email">
+
+<input type="password" id="newPassword"  
+placeholder="Create Password">
+
+<input type="password" id="confirmPassword"  
+placeholder="Confirm Password">
+
+<button class="register-btn" onclick="register()">  
+Register  
+</button>  <button class="back-btn" onclick="showLogin()">  
+Back to Login  
+</button>  </div>  </div>  <script>  
+  
+// SHOW REGISTER  
+  
+function showRegister() {  
+  document.getElementById("loginSection").classList.add("hidden");  
+  document.getElementById("registerSection").classList.remove("hidden");  
+}  
+  
+// SHOW LOGIN  
+  
+function showLogin() {  
+  document.getElementById("registerSection").classList.add("hidden");  
+  document.getElementById("loginSection").classList.remove("hidden");  
+}  
+  
+// REGISTER ACCOUNT  
+  
+function register() {  
+  
+  let name = document.getElementById("name").value.trim();  
+  let email = document.getElementById("newEmail").value.trim().toLowerCase();  
+  let password = document.getElementById("newPassword").value;  
+  let confirm = document.getElementById("confirmPassword").value;  
+  
+  if(!name || !email || !password || !confirm) {  
+    alert("Please fill all details!");  
+    return;  
+  }  
+  
+  if(password !== confirm) {  
+    alert("Passwords do not match!");  
+    return;  
+  }  
+  
+  if(localStorage.getItem("userEmail") === email) {  
+    alert("This account already exists!");  
+    return;  
+  }  
+  
+  // SAVE ACCOUNT  
+  
+  localStorage.setItem("userName",name);  
+  localStorage.setItem("userEmail",email);  
+  localStorage.setItem("userPassword",password);  
+  
+  alert("Account Created Successfully!");  
+  
+  document.getElementById("email").value = email;  
+  document.getElementById("password").value = "";  
+  
+  showLogin();  
+}  
+  
+// LOGIN  
+  
+function login() {  
+  
+  let email = document.getElementById("email").value.trim().toLowerCase();  
+  let password = document.getElementById("password").value;  
+  
+  let savedEmail = localStorage.getItem("userEmail");  
+  let savedPassword = localStorage.getItem("userPassword");  
+  
+  if(email === savedEmail &&  
+     password === savedPassword &&  
+     savedEmail !== null) {  
+  
+    // START LOGIN SESSION  
+  
+    sessionStorage.setItem("loginSuccess","true");  
+    sessionStorage.setItem("loggedInEmail",email);  
+  
+    alert("Login Successful!");  
+  
+    window.location.replace("index.html");  
+  
+  } else {  
+  
+    alert("Invalid Email or Password!");  
+  
+  }  
+}  
+  
+</script>  </body>  
+</html>
+
+
+  

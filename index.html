@@ -1,0 +1,653 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Emergency And Help System</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: linear-gradient(135deg,#101c40,#243b70);
+  color: white;
+  padding: 16px;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 450px;
+  margin: 20px auto;
+  text-align: center;
+}
+
+.card {
+  background: white;
+  color: #222;
+  padding: 20px;
+  border-radius: 16px;
+  margin-top: 18px;
+}
+
+h1 {
+  font-size: 25px;
+  margin: 8px;
+}
+
+h2 {
+  margin-bottom: 15px;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 11px;
+  margin: 4px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.sos {
+  background: #e60023;
+  color: white;
+  width: 155px;
+  height: 155px;
+  border-radius: 50%;
+  font-size: 23px;
+  margin: 20px;
+}
+
+.action {
+  background: #174ea6;
+  color: white;
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0;
+}
+
+.add {
+  background: #159b70;
+  color: white;
+  width: 100%;
+  padding: 13px;
+  margin: 12px 0;
+}
+
+.contact {
+  background: #eef2ff;
+  padding: 13px;
+  border-radius: 10px;
+  margin: 12px 0;
+  text-align: left;
+}
+
+.contact-actions {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.contact-actions button {
+  font-size: 12px;
+  padding: 11px 2px;
+  margin: 0;
+}
+
+.call {
+  background: #159b70;
+  color: white;
+}
+
+.msg {
+  background: #128c7e;
+  color: white;
+}
+
+.edit {
+  background: #f0a500;
+  color: white;
+}
+
+.delete {
+  background: #dc3545;
+  color: white;
+}
+
+#status {
+  color: #174ea6;
+  margin-top: 15px;
+  word-break: break-word;
+  line-height: 1.6;
+}
+
+#status a {
+  color: #174ea6;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<script>
+if (sessionStorage.getItem("loginSuccess") !== "true") {
+  window.location.replace("login.html");
+}
+</script>
+
+<div class="container">
+
+<h1>🚨 Smart Emergency</h1>
+<h1>And Help System</h1>
+
+<p>Your Safety Is Our Priority</p>
+
+<div class="card">
+
+<h2>Welcome to Safety System</h2>
+
+<p id="welcomeName"></p>
+
+<button class="sos" onclick="sendSOS()">
+SOS<br>EMERGENCY
+</button>
+
+<button class="action" onclick="getLocation()">
+📍 Get My Location
+</button>
+
+<hr style="margin:18px 0">
+
+<h2>Emergency Contacts</h2>
+
+<div id="contactList"></div>
+
+<button class="add" onclick="addContact()">
++ Add Emergency Contact
+</button>
+
+<p id="status">Your safety matters!</p>
+
+<button class="action" onclick="logout()">
+Logout
+</button>
+
+</div>
+</div>
+
+<script>
+
+// USER DETAILS
+
+let loggedInEmail = sessionStorage.getItem("loggedInEmail");
+
+document.getElementById("welcomeName").innerText =
+"Welcome " + (localStorage.getItem("userName") || "User");
+
+
+// SOS STATUS
+
+let sosActive = false;
+let sosLocation = "";
+
+
+// SOS HISTORY
+
+function getSOSHistory() {
+  try {
+    let history = JSON.parse(localStorage.getItem("sosHistory") || "[]");
+    return Array.isArray(history) ? history : [];
+  } catch(error) {
+    return [];
+  }
+}
+
+function saveSOSHistory(locationLink, status) {
+
+  let history = getSOSHistory();
+
+  let record = {
+    email: loggedInEmail || localStorage.getItem("userEmail") || "Unknown",
+    name: localStorage.getItem("userName") || "User",
+    location: locationLink || "Location not available",
+    dateTime: new Date().toLocaleString(),
+    status: status
+  };
+
+  history.unshift(record);
+
+  localStorage.setItem("sosHistory", JSON.stringify(history));
+}
+
+
+// CONTACT STORAGE
+
+let contacts = [];
+
+function saveContacts() {
+  localStorage.setItem("emergencyContacts", JSON.stringify(contacts));
+}
+
+
+// LOAD CONTACTS
+
+function loadContacts() {
+
+  try {
+    let saved = localStorage.getItem("emergencyContacts");
+    contacts = saved ? JSON.parse(saved) : [];
+
+    if (!Array.isArray(contacts)) {
+      contacts = [];
+    }
+
+    // OLD CONTACT FORMAT SUPPORT
+    contacts = contacts.map(function(contact) {
+      return {
+        name: contact.name || "Emergency Contact",
+        number: String(contact.number || contact.phone || "")
+      };
+    });
+
+  } catch(error) {
+    contacts = [];
+  }
+
+  if (contacts.length === 0) {
+
+    let oldNumber = localStorage.getItem("emergencyContact");
+
+    if (oldNumber) {
+      contacts.push({
+        name: "Emergency Contact",
+        number: String(oldNumber)
+      });
+
+      saveContacts();
+    }
+  }
+
+  displayContacts();
+}
+
+
+// DISPLAY CONTACTS
+
+function displayContacts() {
+
+  let list = document.getElementById("contactList");
+  list.innerHTML = "";
+
+  contacts.forEach(function(contact,index) {
+
+    let div = document.createElement("div");
+    div.className = "contact";
+
+    let heading = document.createElement("b");
+    heading.textContent = contact.name;
+
+    let number = document.createElement("p");
+    number.style.marginTop = "7px";
+    number.textContent = contact.number;
+
+    let actions = document.createElement("div");
+    actions.className = "contact-actions";
+
+    function makeButton(label,className,callback) {
+      let button = document.createElement("button");
+      button.textContent = label;
+      button.className = className;
+      button.onclick = callback;
+      actions.appendChild(button);
+    }
+
+    makeButton("📞 Call","call",function() {
+      callContact(index);
+    });
+
+    makeButton("💬 Msg","msg",function() {
+      sendMessage(index);
+    });
+
+    makeButton("✏️ Edit","edit",function() {
+      editContact(index);
+    });
+
+    makeButton("🗑 Delete","delete",function() {
+      deleteContact(index);
+    });
+
+    div.appendChild(heading);
+    div.appendChild(number);
+    div.appendChild(actions);
+
+    list.appendChild(div);
+  });
+}
+
+
+// NORMALIZE MOBILE NUMBER
+
+function cleanMobileNumber(value) {
+
+  let number = String(value).replace(/\D/g,"");
+
+  if (number.startsWith("91") && number.length === 12) {
+    number = number.substring(2);
+  }
+
+  if (number.startsWith("0") && number.length === 11) {
+    number = number.substring(1);
+  }
+
+  return number;
+}
+
+
+// ADD CONTACT
+
+function addContact() {
+
+  if (contacts.length >= 5) {
+    alert("Maximum 5 Emergency Contacts Allowed!");
+    return;
+  }
+
+  let name = prompt("Enter Contact Name:");
+
+  if (!name || !name.trim()) return;
+
+  let number = prompt("Enter 10 Digit Mobile Number:");
+
+  if (!number) return;
+
+  number = cleanMobileNumber(number);
+
+  if (!/^[0-9]{10}$/.test(number)) {
+    alert("Please Enter Valid 10 Digit Mobile Number!");
+    return;
+  }
+
+  contacts.push({
+    name: name.trim(),
+    number: number
+  });
+
+  saveContacts();
+  displayContacts();
+
+  alert("Contact Added Successfully!");
+}
+
+
+// EDIT CONTACT
+
+function editContact(index) {
+
+  let name = prompt("Edit Contact Name:", contacts[index].name);
+
+  if (!name || !name.trim()) return;
+
+  let number = prompt(
+    "Edit 10 Digit Mobile Number:",
+    contacts[index].number
+  );
+
+  if (!number) return;
+
+  number = cleanMobileNumber(number);
+
+  if (!/^[0-9]{10}$/.test(number)) {
+    alert("Please Enter Valid 10 Digit Mobile Number!");
+    return;
+  }
+
+  contacts[index] = {
+    name: name.trim(),
+    number: number
+  };
+
+  saveContacts();
+  displayContacts();
+
+  alert("Contact Updated Successfully!");
+}
+
+
+// DELETE CONTACT
+
+function deleteContact(index) {
+
+  if (confirm("Are you sure you want to delete " +
+      contacts[index].name + "?")) {
+
+    contacts.splice(index,1);
+
+    saveContacts();
+    displayContacts();
+
+    alert("Contact Deleted Successfully!");
+  }
+}
+
+
+// CALL CONTACT - 10 DIGIT NUMBER
+
+function callContact(index) {
+
+  let contact = contacts[index];
+
+  if (!contact) return;
+
+  let number = cleanMobileNumber(contact.number);
+
+  if (!/^[0-9]{10}$/.test(number)) {
+    alert("Invalid Number! Please Edit Contact and enter 10 digits.");
+    return;
+  }
+
+  window.location.href = "tel:" + number;
+}
+
+
+// GET CURRENT LOCATION
+
+function getCurrentLocation(successCallback,errorCallback) {
+
+  if (!navigator.geolocation) {
+
+    alert("Location is not supported by this browser.");
+
+    if (errorCallback) errorCallback();
+
+    return;
+  }
+
+  document.getElementById("status").innerText =
+    "Getting your current location...";
+
+  navigator.geolocation.getCurrentPosition(
+
+    function(position) {
+
+      let latitude = position.coords.latitude;
+      let longitude = position.coords.longitude;
+
+      let locationLink =
+        "https://www.google.com/maps?q=" +
+        latitude + "," + longitude;
+
+      successCallback(locationLink);
+    },
+
+    function(error) {
+
+      document.getElementById("status").innerText =
+        "Location not available. Please allow location permission.";
+
+      alert("Unable to get location. Please enable location permission.");
+
+      if (errorCallback) errorCallback();
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 20000,
+      maximumAge: 0
+    }
+  );
+}
+
+
+// WHATSAPP EMERGENCY MESSAGE
+
+function sendMessage(index) {
+
+  let contact = contacts[index];
+
+  if (!contact) return;
+
+  if (!sosActive) {
+    alert("SOS is not activated! Please activate SOS first.");
+    return;
+  }
+
+  if (!sosLocation) {
+    alert("Emergency Location is not ready. Please try again.");
+    return;
+  }
+
+  let number = cleanMobileNumber(contact.number);
+
+  if (number.length !== 10) {
+    alert("Invalid WhatsApp Number! Please Edit Contact.");
+    return;
+  }
+
+  number = "91" + number;
+
+  let message =
+    "🚨 EMERGENCY HELP REQUIRED!\n\n" +
+    "I am in an emergency. Please help me.\n\n" +
+    "📍 My Current Location:\n" +
+    sosLocation;
+
+  let whatsappURL =
+    "https://wa.me/" + number +
+    "?text=" + encodeURIComponent(message);
+
+  document.getElementById("status").innerText =
+    "Opening WhatsApp with Emergency Location...";
+
+  window.location.href = whatsappURL;
+}
+
+
+// GET MY LOCATION BUTTON
+
+function getLocation() {
+
+  getCurrentLocation(function(locationLink) {
+
+    document.getElementById("status").innerHTML =
+      '✅ Location Found!<br>' +
+      '<a href="' + locationLink +
+      '" target="_blank">Open My Location in Google Maps</a>';
+  });
+}
+
+
+// SOS BUTTON
+
+function sendSOS() {
+
+  if (contacts.length === 0) {
+    alert("Please Add Emergency Contacts First!");
+    return;
+  }
+
+  let confirmation = confirm(
+    "Are you sure you want to activate SOS?"
+  );
+
+  if (!confirmation) {
+
+    sosActive = false;
+    sosLocation = "";
+
+    document.getElementById("status").innerText =
+      "❌ SOS Activation Cancelled Successfully!";
+
+    return;
+  }
+
+  sosActive = true;
+  sosLocation = "";
+
+  document.getElementById("status").innerText =
+    "🚨 SOS ACTIVATED! Getting your location...";
+
+  getCurrentLocation(
+
+    function(locationLink) {
+
+      if (!sosActive) return;
+
+      sosLocation = locationLink;
+
+      saveSOSHistory(locationLink,"SOS Activated");
+
+      document.getElementById("status").innerHTML =
+        '🚨 SOS ACTIVATED!<br>' +
+        '✅ Location Found!<br>' +
+        '<a href="' + locationLink +
+        '" target="_blank">Open Emergency Location</a><br><br>' +
+        'Select a contact and click Msg to prepare your Emergency Message.';
+
+      alert("SOS Activated! Your location is ready. SOS History Saved Successfully!");
+    },
+
+    function() {
+
+      if (!sosActive) return;
+
+      saveSOSHistory("","SOS Activated - Location Unavailable");
+
+      document.getElementById("status").innerText =
+        "🚨 SOS Activated, but location could not be found. Alert history saved.";
+    }
+  );
+}
+
+
+// LOGOUT
+
+function logout() {
+
+  sessionStorage.removeItem("loginSuccess");
+  sessionStorage.removeItem("loggedInEmail");
+
+  sosActive = false;
+  sosLocation = "";
+
+  window.location.replace("login.html");
+}
+
+
+// START SYSTEM
+
+loadContacts();
+
+</script>
+
+</body>
+</html>
+
+
