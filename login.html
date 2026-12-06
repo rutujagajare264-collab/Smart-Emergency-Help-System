@@ -1,205 +1,354 @@
-<!DOCTYPE html>  <html lang="en">  
-<head>  
-<meta charset="UTF-8">  
-<meta name="viewport" content="width=device-width, initial-scale=1.0">  <title>Smart Emergency System - Login</title>  <style>  
-* {  
-  margin: 0;  
-  padding: 0;  
-  box-sizing: border-box;  
-  font-family: Arial, sans-serif;  
-}  
-  
-body {  
-  min-height: 100vh;  
-  display: flex;  
-  justify-content: center;  
-  align-items: center;  
-  padding: 20px;  
-  background: linear-gradient(135deg,#101c40,#243b70);  
-}  
-  
-.container {  
-  width: 100%;  
-  max-width: 400px;  
-  background: white;  
-  padding: 30px 25px;  
-  border-radius: 18px;  
-  text-align: center;  
-  box-shadow: 0 5px 20px rgba(0,0,0,0.3);  
-}  
-  
-h1 {  
-  color: #174ea6;  
-  font-size: 25px;  
-  margin-bottom: 10px;  
-}  
-  
-.subtitle {  
-  color: #666;  
-  margin-bottom: 25px;  
-}  
-  
-h2 {  
-  margin-bottom: 20px;  
-  color: #222;  
-}  
-  
-input {  
-  width: 100%;  
-  padding: 14px;  
-  margin-bottom: 15px;  
-  border: 1px solid #ccc;  
-  border-radius: 8px;  
-  font-size: 16px;  
-}  
-  
-button {  
-  width: 100%;  
-  padding: 14px;  
-  border: none;  
-  border-radius: 8px;  
-  font-size: 16px;  
-  font-weight: bold;  
-  margin-top: 10px;  
-  cursor: pointer;  
-}  
-  
-.login-btn {  
-  background: #174ea6;  
-  color: white;  
-}  
-  
-.register-btn {  
-  background: #159b70;  
-  color: white;  
-}  
-  
-.back-btn {  
-  background: #666;  
-  color: white;  
-}  
-  
-.hidden {  
-  display: none;  
-}  
-  
-p {  
-  color: #555;  
-  margin-top: 18px;  
-}  
-</style>  </head>  <body>  <div class="container">  <h1>🚨 Smart Emergency</h1>  
-<h1>And Help System</h1>  <p class="subtitle">Your Safety Is Our Priority</p>  <div id="loginSection">  <h2>Login</h2>  <input type="email" id="email"  
-placeholder="Enter Email">
 
-<input type="password" id="password"  
-placeholder="Enter Password">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Emergency - Login</title>
 
-<button class="login-btn" onclick="login()">  
-Login  
-</button>  <p>Don't have an account?</p>  <button class="register-btn" onclick="showRegister()">  
-Create Account  
-</button>  </div>  <div id="registerSection" class="hidden">  <h2>Create Account</h2>  <input type="text" id="name"  
-placeholder="Enter Full Name">
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+}
 
-<input type="email" id="newEmail"  
-placeholder="Enter Email">
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(135deg,#101c40,#243b70);
+}
 
-<input type="password" id="newPassword"  
-placeholder="Create Password">
+.card {
+  width: 100%;
+  max-width: 430px;
+  background: white;
+  border-radius: 18px;
+  padding: 30px 22px;
+  text-align: center;
+}
 
-<input type="password" id="confirmPassword"  
-placeholder="Confirm Password">
+h1 {
+  color: #174ea6;
+  font-size: 27px;
+  margin-bottom: 15px;
+}
 
-<button class="register-btn" onclick="register()">  
-Register  
-</button>  <button class="back-btn" onclick="showLogin()">  
-Back to Login  
-</button>  </div>  </div>  <script>  
-  
-// SHOW REGISTER  
-  
-function showRegister() {  
-  document.getElementById("loginSection").classList.add("hidden");  
-  document.getElementById("registerSection").classList.remove("hidden");  
-}  
-  
-// SHOW LOGIN  
-  
-function showLogin() {  
-  document.getElementById("registerSection").classList.add("hidden");  
-  document.getElementById("loginSection").classList.remove("hidden");  
-}  
-  
-// REGISTER ACCOUNT  
-  
-function register() {  
-  
-  let name = document.getElementById("name").value.trim();  
-  let email = document.getElementById("newEmail").value.trim().toLowerCase();  
-  let password = document.getElementById("newPassword").value;  
-  let confirm = document.getElementById("confirmPassword").value;  
-  
-  if(!name || !email || !password || !confirm) {  
-    alert("Please fill all details!");  
-    return;  
-  }  
-  
-  if(password !== confirm) {  
-    alert("Passwords do not match!");  
-    return;  
-  }  
-  
-  if(localStorage.getItem("userEmail") === email) {  
-    alert("This account already exists!");  
-    return;  
-  }  
-  
-  // SAVE ACCOUNT  
-  
-  localStorage.setItem("userName",name);  
-  localStorage.setItem("userEmail",email);  
-  localStorage.setItem("userPassword",password);  
-  
-  alert("Account Created Successfully!");  
-  
-  document.getElementById("email").value = email;  
-  document.getElementById("password").value = "";  
-  
-  showLogin();  
-}  
-  
-// LOGIN  
-  
-function login() {  
-  
-  let email = document.getElementById("email").value.trim().toLowerCase();  
-  let password = document.getElementById("password").value;  
-  
-  let savedEmail = localStorage.getItem("userEmail");  
-  let savedPassword = localStorage.getItem("userPassword");  
-  
-  if(email === savedEmail &&  
-     password === savedPassword &&  
-     savedEmail !== null) {  
-  
-    // START LOGIN SESSION  
-  
-    sessionStorage.setItem("loginSuccess","true");  
-    sessionStorage.setItem("loggedInEmail",email);  
-  
-    alert("Login Successful!");  
-  
-    window.location.replace("index.html");  
-  
-  } else {  
-  
-    alert("Invalid Email or Password!");  
-  
-  }  
-}  
-  
-</script>  </body>  
+.subtitle {
+  color: #666;
+  margin-bottom: 35px;
+}
+
+h2 {
+  margin-bottom: 20px;
+}
+
+input {
+  width: 100%;
+  padding: 16px;
+  margin: 9px 0;
+  border: 1px solid #ccc;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 13px;
+  border: none;
+  border-radius: 9px;
+  font-size: 17px;
+  font-weight: bold;
+  color: white;
+  cursor: pointer;
+}
+
+.login-btn {
+  background: #174ea6;
+}
+
+.register-btn {
+  background: #159b70;
+}
+
+#message {
+  margin-top: 15px;
+  color: #174ea6;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.small {
+  color: #666;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<h1>🚨 Smart Emergency<br>And Help System</h1>
+
+<p class="subtitle">Your Safety Is Our Priority</p>
+
+<h2 id="heading">Login</h2>
+
+<form id="authForm">
+
+<input
+  type="email"
+  id="email"
+  placeholder="Enter Email"
+  autocomplete="email"
+  required
+>
+
+<input
+  type="password"
+  id="password"
+  placeholder="Enter Password"
+  autocomplete="current-password"
+  required
+>
+
+<input
+  type="text"
+  id="name"
+  placeholder="Enter Your Name"
+  style="display:none"
+  autocomplete="name"
+>
+
+<button type="submit" class="login-btn" id="submitBtn">
+Login
+</button>
+
+</form>
+
+<p class="small" id="switchText">
+Don't have an account?
+</p>
+
+<button class="register-btn" id="switchBtn" type="button">
+Create Account
+</button>
+
+<p id="message"></p>
+
+</div>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  setPersistence,
+  browserLocalPersistence,
+  onAuthStateChanged
+}
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  serverTimestamp
+}
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+
+// FIREBASE CONFIG
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBf-nqdyPftoxRn32JEv7dI-sCFZBjmn74",
+  authDomain: "smart-emergency-help-sys-4096e.firebaseapp.com",
+  projectId: "smart-emergency-help-sys-4096e",
+  storageBucket: "smart-emergency-help-sys-4096e.firebasestorage.app",
+  messagingSenderId: "903997362176",
+  appId: "1:903997362176:web:a049d6ff8b53e8fa0008e5"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+
+// ELEMENTS
+
+const form = document.getElementById("authForm");
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+const nameInput = document.getElementById("name");
+const heading = document.getElementById("heading");
+const submitBtn = document.getElementById("submitBtn");
+const switchBtn = document.getElementById("switchBtn");
+const switchText = document.getElementById("switchText");
+const message = document.getElementById("message");
+
+let isRegister = false;
+let busy = false;
+
+
+// SWITCH LOGIN / REGISTER
+
+switchBtn.addEventListener("click",function() {
+
+  isRegister = !isRegister;
+
+  if (isRegister) {
+
+    heading.textContent = "Create Account";
+    submitBtn.textContent = "Register";
+    nameInput.style.display = "block";
+    nameInput.required = true;
+    passwordInput.autocomplete = "new-password";
+    switchText.textContent = "Already have an account?";
+    switchBtn.textContent = "Login";
+
+  } else {
+
+    heading.textContent = "Login";
+    submitBtn.textContent = "Login";
+    nameInput.style.display = "none";
+    nameInput.required = false;
+    passwordInput.autocomplete = "current-password";
+    switchText.textContent = "Don't have an account?";
+    switchBtn.textContent = "Create Account";
+
+  }
+
+  message.textContent = "";
+});
+
+
+// AUTHENTICATION
+
+form.addEventListener("submit",async function(event) {
+
+  event.preventDefault();
+
+  if (busy) return;
+
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+  const name = nameInput.value.trim();
+
+  if (!email || !password) {
+    message.textContent = "Please enter email and password.";
+    return;
+  }
+
+  if (isRegister && !name) {
+    message.textContent = "Please enter your name.";
+    return;
+  }
+
+  busy = true;
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Please Wait...";
+  message.textContent = "Connecting to Firebase...";
+
+  try {
+
+    await setPersistence(auth,browserLocalPersistence);
+
+    if (isRegister) {
+
+      const result = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+
+      await setDoc(
+        doc(db,"users",result.user.uid),
+        {
+          name: name,
+          email: email,
+          createdAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+
+      message.textContent = "Account Created Successfully!";
+
+    } else {
+
+      const result = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+
+      message.textContent = "Login Successful! Opening Dashboard...";
+
+    }
+
+    sessionStorage.setItem("loginSuccess","true");
+    sessionStorage.setItem("loggedInEmail",email);
+    sessionStorage.setItem("loggedInUID",auth.currentUser.uid);
+
+    localStorage.setItem("userEmail",email);
+
+    window.location.replace("index.html");
+
+  } catch(error) {
+
+    console.error(error);
+
+    let errorMessage = error.message;
+
+    if (error.code === "auth/invalid-credential") {
+      errorMessage = "Incorrect Email or Password.";
+    }
+
+    if (error.code === "auth/email-already-in-use") {
+      errorMessage = "This Email is already registered. Please Login.";
+    }
+
+    if (error.code === "auth/weak-password") {
+      errorMessage = "Password must contain at least 6 characters.";
+    }
+
+    if (error.code === "auth/invalid-email") {
+      errorMessage = "Please enter a valid Email Address.";
+    }
+
+    message.textContent = errorMessage;
+
+  } finally {
+
+    busy = false;
+    submitBtn.disabled = false;
+    submitBtn.textContent = isRegister ? "Register" : "Login";
+
+  }
+
+});
+
+
+// CHECK EXISTING LOGIN
+
+onAuthStateChanged(auth,function(user) {
+
+  if (user && !busy) {
+    window.location.replace("index.html");
+  }
+
+});
+
+</script>
+
+</body>
 </html>
-
-
-  
