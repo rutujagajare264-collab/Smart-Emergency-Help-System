@@ -51,12 +51,12 @@ input {
   margin: 8px 0;
   border: 1px solid #bbb;
   border-radius: 7px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 button {
   border: none;
-  padding: 11px 15px;
+  padding: 12px 15px;
   border-radius: 7px;
   color: white;
   font-size: 14px;
@@ -64,23 +64,31 @@ button {
   margin: 5px 3px;
 }
 
-.login-btn { background: #1565c0; width: 100%; }
-.refresh-btn { background: #1565c0; }
-.pdf-btn { background: #168447; }
-.delete-btn { background: #d60000; }
-.logout-btn { background: #555; }
+.login-btn, .refresh-btn {
+  background: #1565c0;
+}
+
+.login-btn {
+  width: 100%;
+}
+
+.pdf-btn {
+  background: #168447;
+}
+
+.logout-btn {
+  background: #555;
+}
 
 .stat {
   text-align: center;
   background: #fff0f0;
   border: 1px solid #ffcccc;
-  padding: 20px;
-  border-radius: 10px;
 }
 
 .stat h3 {
   color: #b30000;
-  font-size: 32px;
+  font-size: 34px;
   margin-top: 8px;
 }
 
@@ -114,13 +122,26 @@ a {
 
 #message {
   text-align: center;
-  color: red;
+  color: #c00000;
   margin-top: 10px;
+  overflow-wrap: anywhere;
 }
 
 .empty {
   color: #777;
   padding: 10px 0;
+}
+
+.user-heading {
+  color: #075fbd;
+  margin: 18px 0 8px;
+  font-size: 18px;
+}
+
+.small-note {
+  color: #666;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 @media print {
@@ -171,29 +192,38 @@ a {
 
 <h1>Smart Emergency And Help System</h1>
 
-<!-- ADMIN LOGIN -->
-
 <div class="card" id="loginBox">
   <h2>Admin Login</h2>
 
-  <input type="email" id="adminEmail" placeholder="Enter Registered Email">
+  <input type="email" id="adminEmail"
+         placeholder="Enter Registered Email">
 
-  <input type="password" id="adminPassword" placeholder="Enter Password">
+  <input type="password" id="adminPassword"
+         placeholder="Enter Password">
 
-  <button class="login-btn" onclick="adminLogin()">Login</button>
+  <button class="login-btn" id="loginButton">Login</button>
 
   <p id="message"></p>
 </div>
-
-<!-- ADMIN DASHBOARD -->
 
 <div id="dashboard">
 
   <div class="card no-print">
     <h2>Admin Dashboard</h2>
-    <button class="refresh-btn" onclick="loadDashboard()">Refresh Information</button>
-    <button class="pdf-btn" onclick="downloadPDF()">Download SOS History PDF</button>
-    <button class="logout-btn" onclick="logout()">Logout</button>
+
+    <button class="refresh-btn" id="refreshButton">
+      Refresh Information
+    </button>
+
+    <button class="pdf-btn" id="pdfButton">
+      Download SOS History PDF
+    </button>
+
+    <button class="logout-btn" id="logoutButton">
+      Logout
+    </button>
+
+    <p class="small-note">Authorized Administrator</p>
   </div>
 
   <div class="stat card">
@@ -203,7 +233,7 @@ a {
 
   <div class="card">
     <h2>Registered User Details</h2>
-    <div class="info" id="userDetails"></div>
+    <div id="userDetails"></div>
   </div>
 
   <div class="card">
@@ -219,7 +249,50 @@ a {
 </div>
 </div>
 
-<script>
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+}
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  collection,
+  getDocs
+}
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+// FIREBASE CONFIGURATION
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBf-nqdyPftoxRn32JEv7dI-sCFZBjmn74",
+  authDomain: "smart-emergency-help-sys-4096e.firebaseapp.com",
+  projectId: "smart-emergency-help-sys-4096e",
+  storageBucket: "smart-emergency-help-sys-4096e.firebasestorage.app",
+  messagingSenderId: "903997362176",
+  appId: "1:903997362176:web:a049d6ff8b53e8fa0008e5"
+};
+
+// AUTHORIZED ADMIN UID
+
+const ADMIN_UID = "d8CJ34HTkjQNOUctqqPJKJX6cm22";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const loginBox = document.getElementById("loginBox");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+
+let allHistory = [];
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, function(ch) {
@@ -233,224 +306,292 @@ function escapeHTML(value) {
   });
 }
 
-function getData(key, fallback) {
-  try {
-    const value = localStorage.getItem(key);
-    return value ? JSON.parse(value) : fallback;
-  } catch (error) {
-    return fallback;
+function formatDate(value) {
+  if (!value) return "Not Available";
+
+  if (typeof value === "string") return value;
+
+  if (value.toDate) {
+    return value.toDate().toLocaleString("en-IN");
   }
+
+  if (value.seconds) {
+    return new Date(value.seconds * 1000).toLocaleString("en-IN");
+  }
+
+  return "Not Available";
+}
+
+function locationHTML(location) {
+  if (!location) return "Not Available";
+
+  const safeLocation = String(location);
+
+  if (/^https?:\/\//i.test(safeLocation)) {
+    return '<a href="' + escapeHTML(safeLocation) +
+      '" target="_blank" rel="noopener">' +
+      'Open Location on Google Maps</a>';
+  }
+
+  return escapeHTML(safeLocation);
 }
 
 // ADMIN LOGIN
 
-function adminLogin() {
+document.getElementById("loginButton").addEventListener("click", async () => {
 
   const email = document.getElementById("adminEmail").value.trim();
   const password = document.getElementById("adminPassword").value;
 
-  const savedEmail = localStorage.getItem("userEmail");
-  const savedPassword = localStorage.getItem("userPassword");
-
-  if (!savedEmail || !savedPassword) {
-    document.getElementById("message").innerText =
-      "Please Create Account First!";
+  if (!email || !password) {
+    message.innerText = "Please enter Email and Password.";
     return;
   }
 
-  if (email === savedEmail && password === savedPassword) {
+  message.innerText = "Checking Admin Login...";
 
-    sessionStorage.setItem("adminLoggedIn", "true");
+  try {
+    const result = await signInWithEmailAndPassword(
+      auth, email, password
+    );
 
-    document.getElementById("loginBox").style.display = "none";
-    document.getElementById("dashboard").style.display = "block";
-
-    loadDashboard();
-
-  } else {
-
-    document.getElementById("message").innerText =
-      "Invalid Email or Password";
-
-  }
-}
-
-// LOAD DASHBOARD
-
-function loadDashboard() {
-
-  const userName = localStorage.getItem("userName") || "Not Available";
-  const userEmail = localStorage.getItem("userEmail") || "Not Available";
-
-  document.getElementById("userDetails").innerHTML =
-    "<p><b>Name:</b> " + escapeHTML(userName) + "</p>" +
-    "<p><b>Email:</b> " + escapeHTML(userEmail) + "</p>";
-
-  loadContacts();
-  loadHistory();
-}
-
-// EMERGENCY CONTACTS
-
-function loadContacts() {
-
-  let contacts = getData("emergencyContacts", []);
-
-  if (!Array.isArray(contacts)) {
-    contacts = [];
-  }
-
-  if (contacts.length === 0) {
-    const oldContact = localStorage.getItem("emergencyContact");
-
-    if (oldContact) {
-      contacts = [{ name: "Emergency Contact", number: oldContact }];
-    }
-  }
-
-  const box = document.getElementById("contactsList");
-
-  if (contacts.length === 0) {
-    box.innerHTML = '<p class="empty">No Emergency Contacts Found</p>';
-    return;
-  }
-
-  box.innerHTML = contacts.map(function(contact, index) {
-
-    const name = contact.name || "Contact " + (index + 1);
-    const number = contact.number || contact.phone || "Not Available";
-
-    return `
-      <div class="alert">
-        <p><b>${escapeHTML(name)}</b></p>
-        <p>Mobile: ${escapeHTML(number)}</p>
-      </div>
-    `;
-
-  }).join("");
-}
-
-// SOS HISTORY
-
-function loadHistory() {
-
-  const history = getData("sosHistory", []);
-  const box = document.getElementById("historyList");
-
-  const records = Array.isArray(history) ? history : [];
-
-  document.getElementById("totalSOS").innerText = records.length;
-
-  if (records.length === 0) {
-    box.innerHTML = '<p class="empty">No SOS Alerts Found</p>';
-    return;
-  }
-
-  box.innerHTML = records.map(function(item, index) {
-
-    const name = item.name || "Not Available";
-    const email = item.email || "Not Available";
-    const dateTime = item.dateTime || "Not Available";
-    const status = item.status || "Not Available";
-    const location = item.location || "";
-
-    let locationHTML = "Not Available";
-
-    if (location && /^https?:\/\//i.test(location)) {
-      locationHTML =
-        '<a href="' + escapeHTML(location) +
-        '" target="_blank">View Location on Google Maps</a>';
-    } else if (location) {
-      locationHTML = escapeHTML(location);
+    if (result.user.uid !== ADMIN_UID) {
+      await signOut(auth);
+      message.innerText = "Access Denied! Admin account required.";
+      return;
     }
 
-    return `
-      <div class="alert">
-        <p><b>SOS Alert ${index + 1}</b></p>
-        <p><b>Name:</b> ${escapeHTML(name)}</p>
-        <p><b>Email:</b> ${escapeHTML(email)}</p>
-        <p><b>Date & Time:</b> ${escapeHTML(dateTime)}</p>
-        <p><b>Status:</b> ${escapeHTML(status)}</p>
-        <p><b>Location:</b> ${locationHTML}</p>
+    message.innerText = "";
 
-        <button class="delete-btn no-print"
-          onclick="deleteAlert(${index})">
-          Delete
-        </button>
-      </div>
-    `;
+  } catch (error) {
+    message.innerText = "Login Error: " + error.message;
+  }
+});
 
-  }).join("");
-}
+// AUTHENTICATION CHECK
 
-// DELETE SOS ALERT
+onAuthStateChanged(auth, async (user) => {
 
-function deleteAlert(index) {
-
-  if (!confirm("Are you sure you want to delete this SOS Alert?")) {
+  if (!user) {
+    dashboard.style.display = "none";
+    loginBox.style.display = "block";
     return;
   }
 
-  let history = getData("sosHistory", []);
-
-  if (!Array.isArray(history)) {
-    history = [];
-  }
-
-  history.splice(index, 1);
-
-  localStorage.setItem("sosHistory", JSON.stringify(history));
-
-  loadDashboard();
-}
-
-// DOWNLOAD PDF
-
-function downloadPDF() {
-
-  const history = getData("sosHistory", []);
-
-  if (!Array.isArray(history) || history.length === 0) {
-    alert("No SOS History Available!");
+  if (user.uid !== ADMIN_UID) {
+    await signOut(auth);
+    dashboard.style.display = "none";
+    loginBox.style.display = "block";
+    message.innerText = "Access Denied! Admin account required.";
     return;
   }
 
-  window.print();
+  loginBox.style.display = "none";
+  dashboard.style.display = "block";
+  message.innerText = "";
+
+  await loadDashboard();
+});
+
+// LOAD ALL USERS AND THEIR DATA
+
+async function loadDashboard() {
+
+  const userBox = document.getElementById("userDetails");
+  const contactBox = document.getElementById("contactsList");
+  const historyBox = document.getElementById("historyList");
+
+  userBox.innerHTML = '<p class="empty">Loading Users...</p>';
+  contactBox.innerHTML = '<p class="empty">Loading Contacts...</p>';
+  historyBox.innerHTML = '<p class="empty">Loading SOS History...</p>';
+
+  allHistory = [];
+
+  try {
+
+    const usersSnapshot = await getDocs(
+      collection(db, "users")
+    );
+
+    if (usersSnapshot.empty) {
+      userBox.innerHTML =
+        '<p class="empty">No Registered Users Found</p>';
+
+      contactBox.innerHTML =
+        '<p class="empty">No Contacts Found</p>';
+
+      historyBox.innerHTML =
+        '<p class="empty">No SOS Alerts Found</p>';
+
+      document.getElementById("totalSOS").innerText = "0";
+      return;
+    }
+
+    let usersHTML = "";
+    let contactsHTML = "";
+    let historyRecords = [];
+
+    for (const userDoc of usersSnapshot.docs) {
+
+      const uid = userDoc.id;
+      const profile = userDoc.data();
+
+      const name = profile.name || "Not Available";
+      const email = profile.email || "Not Available";
+
+      usersHTML += `
+        <div class="alert">
+          <p><b>Name:</b> ${escapeHTML(name)}</p>
+          <p><b>Email:</b> ${escapeHTML(email)}</p>
+        </div>
+      `;
+
+      // LOAD USER CONTACTS
+
+      const contactsSnapshot = await getDocs(
+        collection(db, "users", uid, "contacts")
+      );
+
+      if (!contactsSnapshot.empty) {
+
+        contactsHTML += `
+          <h3 class="user-heading">${escapeHTML(email)}</h3>
+        `;
+
+        contactsSnapshot.forEach(contactDoc => {
+
+          const contact = contactDoc.data();
+
+          contactsHTML += `
+            <div class="alert">
+              <p><b>Name:</b>
+                ${escapeHTML(contact.name || "Not Available")}
+              </p>
+              <p><b>Mobile:</b>
+                ${escapeHTML(contact.number || contact.phone || "Not Available")}
+              </p>
+            </div>
+          `;
+        });
+      }
+
+      // LOAD USER SOS HISTORY
+
+      const historySnapshot = await getDocs(
+        collection(db, "users", uid, "sosHistory")
+      );
+
+      historySnapshot.forEach(historyDoc => {
+
+        const item = historyDoc.data();
+
+        historyRecords.push({
+          name: item.name || name,
+          email: item.email || email,
+          dateTime: item.dateTime || formatDate(item.createdAt),
+          status: item.status || "Not Available",
+          location: item.location || "",
+          createdAt: item.createdAt || null
+        });
+
+      });
+
+    }
+
+    userBox.innerHTML = usersHTML;
+
+    contactBox.innerHTML = contactsHTML ||
+      '<p class="empty">No Emergency Contacts Found</p>';
+
+    historyRecords.sort((a, b) => {
+      const dateA = a.createdAt?.seconds || 0;
+      const dateB = b.createdAt?.seconds || 0;
+      return dateB - dateA;
+    });
+
+    allHistory = historyRecords;
+
+    document.getElementById("totalSOS").innerText =
+      allHistory.length;
+
+    if (allHistory.length === 0) {
+      historyBox.innerHTML =
+        '<p class="empty">No SOS Alerts Found</p>';
+      return;
+    }
+
+    historyBox.innerHTML = allHistory.map((item, index) => {
+
+      return `
+        <div class="alert">
+          <p><b>SOS Alert ${index + 1}</b></p>
+          <p><b>Name:</b> ${escapeHTML(item.name)}</p>
+          <p><b>Email:</b> ${escapeHTML(item.email)}</p>
+          <p><b>Date & Time:</b> ${escapeHTML(item.dateTime)}</p>
+          <p><b>Status:</b> ${escapeHTML(item.status)}</p>
+          <p><b>Location:</b> ${locationHTML(item.location)}</p>
+        </div>
+      `;
+
+    }).join("");
+
+  } catch (error) {
+
+    console.error(error);
+
+    userBox.innerHTML =
+      '<p class="empty">Unable to load user information.</p>';
+
+    contactBox.innerHTML =
+      '<p class="empty">Unable to load contacts.</p>';
+
+    historyBox.innerHTML =
+      '<p class="empty">Unable to load SOS history.</p>';
+
+    message.innerText =
+      "Firebase Error: " + error.message;
+  }
 }
+
+// REFRESH
+
+document.getElementById("refreshButton").addEventListener(
+  "click", loadDashboard
+);
+
+// PDF DOWNLOAD
+
+document.getElementById("pdfButton").addEventListener(
+  "click", function() {
+
+    if (allHistory.length === 0) {
+      alert("No SOS History Available!");
+      return;
+    }
+
+    window.print();
+  }
+);
 
 // LOGOUT
 
-function logout() {
+document.getElementById("logoutButton").addEventListener(
+  "click", async function() {
 
-  sessionStorage.removeItem("adminLoggedIn");
+    try {
+      await signOut(auth);
 
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("loginBox").style.display = "block";
+      document.getElementById("adminEmail").value = "";
+      document.getElementById("adminPassword").value = "";
+      message.innerText = "";
 
-  document.getElementById("adminEmail").value = "";
-  document.getElementById("adminPassword").value = "";
-
-  document.getElementById("message").innerText = "";
-
-}
-
-// AUTO LOGIN CHECK
-
-window.onload = function() {
-
-  if (sessionStorage.getItem("adminLoggedIn") === "true") {
-
-    document.getElementById("loginBox").style.display = "none";
-    document.getElementById("dashboard").style.display = "block";
-
-    loadDashboard();
-
+    } catch (error) {
+      message.innerText = error.message;
+    }
   }
-
-};
+);
 
 </script>
 
 </body>
 </html>
-
